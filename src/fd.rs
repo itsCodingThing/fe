@@ -17,7 +17,7 @@ const SELECTED_STYLE: Style = Style::new().bg(SLATE.c800).add_modifier(Modifier:
 
 pub fn init() -> Result<()> {
     let current_dir = env::current_dir().unwrap();
-    let mut fd = Fd::new(current_dir.to_string_lossy().to_string());
+    let mut fd = Fd::new(current_dir);
 
     ratatui::run(|terminal| fd.run(terminal))
 }
@@ -41,14 +41,14 @@ enum FdAction {
 }
 
 impl Fd {
-    pub fn new(path: String) -> Fd {
+    pub fn new(path: PathBuf) -> Fd {
         Fd {
             exit: false,
             list_state: ListState::default(),
             action: FdAction::Normal,
             input: String::new(),
             input_index: 0,
-            fuzzy: Fuzzy::new(PathBuf::from(path.to_owned())),
+            fuzzy: Fuzzy::new(path),
         }
     }
 
@@ -83,7 +83,7 @@ impl Fd {
         let [list_area, preview_area] = horizontal.areas(main_area);
 
         // title area
-        let headers = vec![" Enhanced <fd> ".bold(), self.fuzzy.base_path().bold()];
+        let headers = vec![" File Explorer <fe> ".bold(), self.fuzzy.base_path().bold()];
         frame.render_widget(Line::from(headers).centered(), title_area);
 
         // list area
