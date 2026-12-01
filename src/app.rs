@@ -15,41 +15,41 @@ use crate::fuzzy::Fuzzy;
 
 const SELECTED_STYLE: Style = Style::new().bg(SLATE.c800).add_modifier(Modifier::BOLD);
 
-pub fn init() -> Result<()> {
-    let current_dir = env::current_dir().unwrap();
-    let mut fd = Fd::new(current_dir);
-
-    ratatui::run(|terminal| fd.run(terminal))
-}
-
 #[derive(Debug)]
-pub struct Fd {
+pub struct App {
     exit: bool,
     list_state: ListState,
-    action: FdAction,
+    action: AppAction,
     input: String,
     input_index: usize,
     fuzzy: Fuzzy,
 }
 
 #[derive(Debug)]
-enum FdAction {
+enum AppAction {
     Normal,
     Create,
     Rename,
     Delete,
 }
 
-impl Fd {
-    pub fn new(path: PathBuf) -> Fd {
-        Fd {
+impl App {
+    pub fn new(path: PathBuf) -> App {
+        App {
             exit: false,
             list_state: ListState::default(),
-            action: FdAction::Normal,
+            action: AppAction::Normal,
             input: String::new(),
             input_index: 0,
             fuzzy: Fuzzy::new(path),
         }
+    }
+
+    pub fn init() -> Result<()> {
+        let current_dir = env::current_dir().unwrap();
+        let mut fd = App::new(current_dir);
+
+        ratatui::run(|terminal| fd.run(terminal))
     }
 
     /// runs the application's main loop until the user quits
@@ -65,7 +65,7 @@ impl Fd {
     }
 
     fn draw(&mut self, frame: &mut Frame) {
-        let bottom_height = if let FdAction::Normal = self.action {
+        let bottom_height = if let AppAction::Normal = self.action {
             1
         } else {
             3
@@ -112,7 +112,7 @@ impl Fd {
 
     fn handle_key_event(&mut self, key_event: KeyEvent) {
         match self.action {
-            FdAction::Normal => match key_event.code {
+            AppAction::Normal => match key_event.code {
                 KeyCode::Char('q') => self.exit(),
 
                 KeyCode::Char('j') => self.list_state.select_next(),
@@ -123,18 +123,18 @@ impl Fd {
                     if let Some(idx) = self.list_state.selected() {
                         if let Some(fuzz) = self.fuzzy.get_fuzzy(idx) {
                             self.input = fuzz.name().to_string();
-                            self.action = FdAction::Delete;
+                            self.action = AppAction::Delete;
                         }
                     }
                 }
 
                 KeyCode::Char('a') => {
                     self.input.clear();
-                    self.action = FdAction::Create;
+                    self.action = AppAction::Create;
                 }
 
                 KeyCode::Char('r') => {
-                    self.action = FdAction::Rename;
+                    self.action = AppAction::Rename;
                 }
 
                 KeyCode::Enter => {
@@ -147,9 +147,9 @@ impl Fd {
                 _ => {}
             },
 
-            FdAction::Create => match key_event.code {
+            AppAction::Create => match key_event.code {
                 KeyCode::Esc => {
-                    self.action = FdAction::Normal;
+                    self.action = AppAction::Normal;
                     self.reset_cursor();
                 }
 
@@ -158,7 +158,7 @@ impl Fd {
                         self.fuzzy.create_fuzzy(idx, self.input.to_string());
                     }
 
-                    self.action = FdAction::Normal;
+                    self.action = AppAction::Normal;
                 }
 
                 KeyCode::Right => self.move_cursor_right(),
@@ -172,9 +172,9 @@ impl Fd {
                 _ => {}
             },
 
-            FdAction::Rename => match key_event.code {
+            AppAction::Rename => match key_event.code {
                 KeyCode::Esc => {
-                    self.action = FdAction::Normal;
+                    self.action = AppAction::Normal;
                     self.reset_cursor();
                 }
 
@@ -183,7 +183,7 @@ impl Fd {
                         self.fuzzy.rename_fuzzy(idx, self.input.to_string());
                     }
 
-                    self.action = FdAction::Normal;
+                    self.action = AppAction::Normal;
                 }
 
                 KeyCode::Right => self.move_cursor_right(),
@@ -197,9 +197,9 @@ impl Fd {
                 _ => {}
             },
 
-            FdAction::Delete => match key_event.code {
+            AppAction::Delete => match key_event.code {
                 KeyCode::Esc => {
-                    self.action = FdAction::Normal;
+                    self.action = AppAction::Normal;
                     self.reset_cursor();
                 }
 
@@ -209,7 +209,7 @@ impl Fd {
                     }
 
                     self.reset_cursor();
-                    self.action = FdAction::Normal;
+                    self.action = AppAction::Normal;
                 }
 
                 _ => {}
@@ -373,7 +373,7 @@ impl Fd {
 
     fn render_bottom(&mut self, frame: &mut Frame, area: Rect) {
         match self.action {
-            FdAction::Delete => {
+            AppAction::Delete => {
                 let delete_block = Block::bordered()
                     .title(Line::from(" Delete ".bold()).centered())
                     .title_bottom(
@@ -393,7 +393,7 @@ impl Fd {
                 frame.render_widget(delete, area);
             }
 
-            FdAction::Rename => {
+            AppAction::Rename => {
                 // set cursor position inside box
                 frame.set_cursor_position(Position::new(
                     area.x + 1 + self.input_index as u16,
@@ -424,7 +424,7 @@ impl Fd {
                 frame.render_widget(input, area);
             }
 
-            FdAction::Create => {
+            AppAction::Create => {
                 // set cursor position inside box
                 frame.set_cursor_position(Position::new(
                     area.x + 1 + self.input_index as u16,
