@@ -1,9 +1,6 @@
 use ratatui::{
     layout::{Position, Rect},
-    style::Stylize,
-    symbols::border,
-    text::Line,
-    widgets::{Block, Paragraph},
+    widgets::Paragraph,
     Frame,
 };
 
