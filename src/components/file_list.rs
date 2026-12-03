@@ -35,10 +35,7 @@ impl FileList {
     }
 
     pub fn selected_fuzz(&mut self) -> Option<&Fuzz> {
-        let Some(index) = self.list_state.selected() else {
-            return None;
-        };
-
+        let index = self.list_state.selected()?;
         self.fuzzy.get_fuzzy(index)
     }
 }
@@ -85,12 +82,32 @@ impl Component for FileList {
     fn handle_events(&mut self, event: KeyEvent) -> Result<ComponentEvent> {
         match event.code {
             KeyCode::Char('j') => {
-                self.list_state.select_next();
+                match self.list_state.selected() {
+                    Some(index) => {
+                        if index == self.fuzzy.fuzzies().len() - 1 {
+                            self.list_state.select_first();
+                        } else {
+                            self.list_state.select_next();
+                        }
+                    }
+                    None => self.list_state.select_next(),
+                }
+
                 Ok(ComponentEvent::Handled)
             }
 
             KeyCode::Char('k') => {
-                self.list_state.select_previous();
+                match self.list_state.selected() {
+                    Some(index) => {
+                        if index == 0 {
+                            self.list_state.select_last();
+                        } else {
+                            self.list_state.select_previous();
+                        }
+                    }
+                    None => self.list_state.select_previous(),
+                }
+
                 Ok(ComponentEvent::Handled)
             }
 
