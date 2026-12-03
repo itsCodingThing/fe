@@ -1,7 +1,7 @@
 use anyhow::Result;
 use crossterm::event::KeyEvent;
 use ratatui::{
-    layout::{Constraint, Layout, Rect},
+    layout::{Alignment, Constraint, Flex, Layout, Rect},
     style::{Style, Stylize},
     symbols::border,
     text::{Line, Span},
@@ -31,12 +31,17 @@ impl Preview {
 impl Component for Preview {
     fn render(&mut self, frame: &mut Frame, rect: Rect) {
         let Some(item) = self.fuzz.as_ref() else {
-            frame.render_widget(
-                Block::bordered()
-                    .title(Line::from(" Details ".bold()).centered())
-                    .border_set(border::THICK),
-                rect,
-            );
+            let preview_block = Block::bordered()
+                .title(Line::from(" Details ".bold()).centered())
+                .border_set(border::THICK);
+
+            // centering the inside block text
+            let [center_area] = Layout::vertical([Constraint::Length(1)])
+                .flex(Flex::Center)
+                .areas(preview_block.inner(rect));
+
+            frame.render_widget(preview_block, rect);
+            frame.render_widget(Paragraph::new("No preview").centered(), center_area);
             return;
         };
 
