@@ -14,7 +14,7 @@ use ratatui::{
 
 use crate::{
     component::{Component, ComponentEvent},
-    fuzzy::Fuzzy,
+    fuzzy::{Fuzz, Fuzzy},
 };
 
 const SELECTED_STYLE: Style = Style::new().bg(SLATE.c800).add_modifier(Modifier::BOLD);
@@ -32,6 +32,14 @@ impl FileList {
             fuzzy: Fuzzy::new(current_dir),
             list_state: ListState::default(),
         }
+    }
+
+    pub fn selected_fuzz(&mut self) -> Option<&Fuzz> {
+        let Some(index) = self.list_state.selected() else {
+            return None;
+        };
+
+        self.fuzzy.get_fuzzy(index)
     }
 }
 
