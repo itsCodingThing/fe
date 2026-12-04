@@ -9,12 +9,13 @@ use ratatui::{
 
 use crate::{
     component::{Component, ComponentEvent},
-    components::{file_list::FileList, preview::Preview},
+    components::{file_list::FileList, input::Input, preview::Preview},
 };
 
 pub struct Container {
     file_list: FileList,
     preview: Preview,
+    input: Input,
 }
 
 impl Container {
@@ -22,6 +23,7 @@ impl Container {
         Container {
             file_list: FileList::new(),
             preview: Preview::new(),
+            input: Input::new(),
         }
     }
 }
@@ -34,7 +36,7 @@ impl Component for Container {
         let vertical = Layout::vertical([
             Constraint::Length(1),
             Constraint::Min(0),
-            Constraint::Length(3),
+            Constraint::Length(1),
         ]);
         let horizontal = Layout::horizontal([Constraint::Fill(1); 2]);
 
@@ -52,9 +54,31 @@ impl Component for Container {
         // render other layouts
         self.preview.render(frame, preview_area);
         self.file_list.render(frame, file_list_area);
+
+        // render bottom area
+        // depending on which mode it is it render differently
+        let instructions = Line::from(vec![
+            " add ".into(),
+            "<a>".blue().bold(),
+            " delete ".into(),
+            "<d>".blue().bold(),
+            " rename ".into(),
+            "<r>".blue().bold(),
+            " Down ".into(),
+            "<j>".blue().bold(),
+            " Up ".into(),
+            "<k>".blue().bold(),
+            " Quit ".into(),
+            "<q> ".blue().bold(),
+        ]);
+        frame.render_widget(instructions, bottom_area);
     }
 
     fn handle_events(&mut self, event: KeyEvent) -> Result<ComponentEvent> {
-        self.file_list.handle_events(event)
+        if let Ok(ComponentEvent::Ignored) = self.file_list.handle_events(event) {
+            self.input.handle_events(event)
+        } else {
+            Ok(ComponentEvent::Handled)
+        }
     }
 }
