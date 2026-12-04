@@ -1,6 +1,9 @@
 use ratatui::{
     layout::{Position, Rect},
-    widgets::Paragraph,
+    style::Stylize,
+    symbols::border,
+    text::Line,
+    widgets::{Block, Paragraph},
     Frame,
 };
 
@@ -80,7 +83,24 @@ impl Component for Input {
         frame.set_cursor_position(Position::new(rect.x + 1 + self.cursor_position, rect.y + 1));
 
         // render input
-        let input = Paragraph::new(self.value.to_owned());
+        let input = Paragraph::new(self.value.to_owned()).block(
+            Block::bordered()
+                .title(Line::from(" Rename ".bold()).centered())
+                .title_bottom(
+                    Line::from(vec![
+                        " submit ".into(),
+                        "<enter>".blue().bold(),
+                        " move left ".into(),
+                        "<left>".blue().bold(),
+                        " move right ".into(),
+                        "<right>".blue().bold(),
+                        " exit ".into(),
+                        "<esc>".blue().bold(),
+                    ])
+                    .centered(),
+                )
+                .border_set(border::THICK),
+        );
         frame.render_widget(input, rect);
     }
 }
